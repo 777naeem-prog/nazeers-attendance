@@ -69,6 +69,7 @@
       payType: 'salary', rate: 0, schedule: 'monthly',
       payDay: 25,            // monthly: day of the month (31 = last day). weekly / fortnightly: 0 Sun … 6 Sat
       payDays: [10, 20, 30], // set dates each month: the days of the month they are paid (31 = last day)
+      payAmounts: {},        // set dates each month: a fixed amount per pay date, e.g. { 10: 3000, 20: 3000, 30: 4000 } (empty = split evenly)
       opening: 0,            // already owed to them (+) or owed by them (−) when the app was started
       anchor: '',            // fortnightly: any one real pay date, so the two-week cycle lines up
       workDays: [1, 2, 3, 4, 5, 6],
@@ -180,10 +181,33 @@
   /* next pay day on or after `iso` */
   const nextPayDay = (emp, iso) => periodFor(emp, iso).end;
 
+  /* set dates each month: the fixed amount for each pay date, if one is given */
+  function payAmountsOf(emp) {
+    const out = {};
+    for (const d of payDaysOf(emp)) { const v = num((emp.payAmounts || {})[d]); if (v > 0) out[d] = v; }
+    return out;
+  }
+  /* the monthly salary: for fixed amounts per pay date, their total; otherwise the salary entered */
+  function monthlyOf(emp) {
+    const amts = payAmountsOf(emp), days = payDaysOf(emp);
+    if (emp.schedule === 'monthdays' && days.every((d) => amts[d])) return round2(days.reduce((t, d) => t + amts[d], 0));
+    return num(emp.rate);
+  }
+  /* what is paid on the pay date that ends a period ('2026-12-30' → the 30th's amount) */
+  function payDateAmount(emp, endISO) {
+    const t = toDate(endISO), last = daysInMonth(t.getUTCFullYear(), t.getUTCMonth()), dom = t.getUTCDate();
+    const days = payDaysOf(emp);
+    const day = days.find((d) => Math.min(d, last) === dom) || days[days.length - 1];
+    const amts = payAmountsOf(emp);
+    const sfx = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
+    if (amts[day]) return { amount: amts[day], fixed: true, day, label: day >= 31 ? 'last day of the month' : sfx(day) };
+    return { amount: monthlyOf(emp) / days.length, fixed: false, day, label: sfx(day) };
+  }
+
   /* one day's pay for a salaried worker: (monthly salary × 12 ÷ 52) ÷ 6.
      Weekly wages are already per week (÷ 6); two-weekly wages are halved first. */
   function salaryDayRate(emp) {
-    const r = num(emp.rate);
+    const r = emp.schedule === 'monthdays' ? monthlyOf(emp) : num(emp.rate);
     const weekly = emp.schedule === 'weekly' ? r : emp.schedule === 'fortnightly' ? r / 2 : (r * 12) / 52;
     return weekly / 6;
   }
@@ -221,7 +245,8 @@
 
     // set dates each month: the rate is the monthly salary, split evenly over the pay dates
     const perMonth = emp.schedule === 'monthdays' && emp.payType !== 'daily';
-    const rate = perMonth ? num(emp.rate) / payDaysOf(emp).length : num(emp.rate);
+    const payFor = perMonth ? payDateAmount(emp, end) : null;
+    const rate = perMonth ? payFor.amount : num(emp.rate);
     const lines = [];
     let dayRate, earned;
     if (emp.payType === 'daily') {
@@ -235,7 +260,8 @@
       // (monthly salary × 12 ÷ 52) ÷ 6 — the weekly wage over a six-day week.
       dayRate = salaryDayRate(emp);
       earned = rate;
-      lines.push({ label: perMonth ? `Salary for the period (${(data.settings && data.settings.currency) || ''}${num(emp.rate).toLocaleString('en-US')} a month ÷ ${payDaysOf(emp).length})` : 'Salary for the period', amount: round2(rate) });
+      const cur = (data.settings && data.settings.currency) || '';
+      lines.push({ label: !perMonth ? 'Salary for the period' : payFor.fixed ? `Pay for the ${payFor.label}` : `Salary for the period (${cur}${monthlyOf(emp).toLocaleString('en-US')} a month ÷ ${payDaysOf(emp).length})`, amount: round2(rate) });
       const unpaid = c.A + 0.5 * c.H + c.beforeStart;
       if (c.A) lines.push({ label: `Absent ${trim(c.A)} day(s)`, amount: -round2(c.A * dayRate) });
       if (c.H) lines.push({ label: `Half days ${trim(c.H)} (½ day each)`, amount: -round2(0.5 * c.H * dayRate) });
@@ -350,6 +376,6 @@
     blankData, blankEmployee, normalise, uid, num, round2,
     toISO, addDays, dow, daysBetween, daysInMonth, localToday, fmtDate, eachDay,
     getMark, setMark, isWorkDay, expected, autoPresent,
-    periodFor, periodAt, nextPayDay, calcPeriod, salaryDayRate, account, payDaysOf, daySummary, dayText, payText,
+    periodFor, periodAt, nextPayDay, calcPeriod, salaryDayRate, payAmountsOf, monthlyOf, payDateAmount, account, payDaysOf, daySummary, dayText, payText,
   };
 });

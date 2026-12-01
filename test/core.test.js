@@ -212,3 +212,20 @@ test("the shop's formula: one day = (salary × 12 ÷ 52) ÷ 6 — tested on R5 0
   assert.equal(C.round2(C.salaryDayRate(emp({ schedule: 'monthdays', payDays: [10, 20, 30], rate: 5000 }))), 192.31);
   assert.equal(C.round2(C.salaryDayRate(emp({ schedule: 'weekly', rate: 1153.85 }))), 192.31);
 });
+
+test('set dates each month with a fixed amount per pay date', () => {
+  const d = C.blankData();
+  d.settings.since = '2026-12-01';
+  const e = emp({ schedule: 'monthdays', payDays: [10, 20, 30], payAmounts: { 10: 3000, 20: 3000, 30: 4000 }, rate: 10000, startDate: '' });
+  d.employees.push(e);
+  assert.equal(C.monthlyOf(e), 10000);
+  assert.equal(C.calcPeriod(d, e, C.periodFor(e, '2026-12-05'), '2026-12-10').gross, 3000);
+  assert.equal(C.calcPeriod(d, e, C.periodFor(e, '2026-12-25'), '2026-12-30').gross, 4000);
+  assert.equal(C.calcPeriod(d, e, C.periodFor(e, '2027-02-25'), '2027-02-28').gross, 4000); // the 30th falls on the 28th in February
+  // an absent day still comes off at (monthly salary × 12 ÷ 52) ÷ 6 = R384.62 on R10 000
+  C.setMark(d, '2026-12-22', 'e1', { s: 'A' });
+  assert.equal(C.calcPeriod(d, e, C.periodFor(e, '2026-12-25'), '2026-12-30').gross, 3615.38);
+  // without fixed amounts the salary is split evenly, as before
+  const even = emp({ id: 'e2', schedule: 'monthdays', payDays: [10, 20, 30], rate: 9000 });
+  assert.equal(C.calcPeriod(d, even, C.periodFor(even, '2026-12-05'), '2026-12-10').gross, 3000);
+});

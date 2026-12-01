@@ -320,6 +320,12 @@ p.na-center { display: block; }
 
 .na-quick .na-done { flex: 1 1 100%; font-size: 14.5px; padding: 9px 12px; text-align: center; line-height: 1.35; }
 
+.na-amts { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.na-amt { display: grid; gap: 4px; }
+.na-amt span { font-size: 13px; font-weight: 650; color: var(--na-accent); }
+.na-amt input { border: 1px solid rgba(15, 23, 42, .12); border-radius: 12px; padding: 10px 11px; background: rgba(255, 255, 255, .85); font-size: 16px; width: 100%; }
+.na-fld input[readonly] { background: rgba(241, 245, 249, .9); color: var(--na-muted); }
+
 /* forms & modal */
 .na-form { display: grid; gap: 12px; }
 .na-form.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

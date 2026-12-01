@@ -380,6 +380,8 @@
     /* ---------- pay ---------- */
     /* ---------- pay: a running account per person — pay any amount, any day ---------- */
     function scheduleText(e) {
+      const fixed = e.schedule === 'monthdays' && e.payType !== 'daily' && C.payDaysOf(e).every((d) => C.payAmountsOf(e)[d]);
+      if (fixed) return `${C.payDaysOf(e).map((d) => `${money(C.payAmountsOf(e)[d])} on the ${d >= 31 ? 'last day' : ordinal(d)}`).join(' · ')} (${money(C.monthlyOf(e))} a month)`;
       const amt = e.payType === 'daily' ? `${money(num(e.rate))} a day` : e.schedule === 'monthdays' || e.schedule === 'monthly' ? `${money(num(e.rate))} a month`
         : e.schedule === 'weekly' ? `${money(num(e.rate))} a week` : `${money(num(e.rate))} every two weeks`;
       return `${amt} · paid ${payDayText(e)}`;
@@ -427,7 +429,7 @@
         </div>
         <div class="na-pad-x"><span class="na-bar big" title="${pct}% of earnings paid"><i style="width:${pct}%"></i></span></div>
         ${r ? `<p class="na-next na-pad-x">Next pay day <b>${fmtDate(r.end, true)}</b>${r.daysToPay === 0 ? ' (today)' : r.daysToPay === 1 ? ' (tomorrow)' : ` (in ${r.daysToPay} days)`}: <b>${money(a.nextPay)}</b>
-          <span class="na-hint">${a.owed > 0.004 ? `${money(a.owed)} still owed + ` : a.owed < -0.004 ? `${money(r.earned)} this period − ${money(-a.owed)} paid ahead` : ''}${a.owed > 0.004 || Math.abs(a.owed) <= 0.004 ? `${money(r.earned)} this period${c.upcoming ? (e.payType === 'daily' ? ' so far' : ', if nobody is absent') : ''}` : ''}</span></p>` : ''}
+          <span class="na-hint">${a.owed > 0.004 ? `${money(a.owed)} still owed + ` : a.owed < -0.004 ? `${money(r.earned)} this period − ${money(-a.owed)} paid ahead` : ''}${a.owed > 0.004 || Math.abs(a.owed) <= 0.004 ? `${money(r.earned)} this period${c.upcoming ? (e.payType === 'daily' ? ' so far' : ', if there are no more absences') : ''}` : ''}</span></p>` : ''}
         ${r ? `<details class="na-more-info na-pad-x"><summary>This period: ${fmtDate(r.start)} – ${fmtDate(r.end)}</summary>
           <div class="na-counts"><span class="s-P">Present <b>${c.P + c.L}</b></span>${c.L ? `<span class="s-L">Late <b>${c.L}</b></span>` : ''}<span class="s-H">Half <b>${c.H}</b></span><span class="s-A">Absent <b>${c.A}</b></span>${c.S ? `<span class="s-S">Sick <b>${c.S}</b></span>` : ''}${c.V ? `<span class="s-V">Leave <b>${c.V}</b></span>` : ''}${c.extra ? `<span>Extra days <b>${c.extra}</b></span>` : ''}${c.otHours ? `<span>Overtime <b>${round2(c.otHours)} h</b></span>` : ''}</div>
           ${c.unrecorded ? `<p class="na-warn">${c.unrecorded} working day(s) not marked yet: ${r.unrecordedDates.slice(0, 6).map((d) => `<a href="#" data-a="goto-day" data-d="${d}">${fmtDate(d, true)}</a>`).join(', ')}${r.unrecordedDates.length > 6 ? '…' : ''}</p>` : ''}
@@ -553,7 +555,7 @@
       sectionTitle('EMPLOYEE');
       const perPay = daily ? 0 : (r.lines[0] ? r.lines[0].amount : num(e.rate));
       const rateText = daily ? `${money(num(e.rate))} per day`
-        : e.schedule === 'monthdays' ? `${money(num(e.rate))}/month · ${money(perPay)}/pay`
+        : e.schedule === 'monthdays' ? `${money(C.monthlyOf(e))}/month · ${money(perPay)} this pay`
         : e.schedule === 'monthly' ? `${money(num(e.rate))} a month` : e.schedule === 'weekly' ? `${money(num(e.rate))} a week` : `${money(num(e.rate))} every two weeks`;
       const emp = [['Name', e.name], ['Job', e.role || '—'], ['ID number', e.idNo || '—'],
         ['Pay basis', daily ? 'Daily rate' : 'Fixed salary'], ['Rate', rateText], ['Day rate', r.dayRate ? money(r.dayRate) : '—'],
@@ -733,6 +735,12 @@
     }
     const ordinal = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
 
+    /* fixed amounts per pay date from the worker form (amt_10, amt_20 …) */
+    function amountsFrom(f) {
+      const out = {};
+      for (const k in f) { const m = /^amt_(\d+)$/.exec(k); if (m && num(f[k]) > 0) out[m[1]] = round2(num(f[k])); }
+      return out;
+    }
     function employeeModal(id) {
       const e = empById(id) || C.blankEmployee();
       const days = C.DAY_NAMES.map((n, i) => [i, n]);
@@ -746,7 +754,8 @@
           ${field('When are they paid?', 'schedule', e.schedule, { options: [['monthly', 'Once a month'], ['monthdays', 'On set dates (e.g. 10th, 20th, 30th)'], ['fortnightly', 'Every two weeks'], ['weekly', 'Every week']], cls: 'span2' })}
           ${field(e.payType === 'daily' ? 'Amount for one day' : 'Salary per month', 'rate', num(e.rate) || '', { type: 'number', req: true, ph: '0.00' })}
           <label class="na-fld" data-pd="monthly" ${e.schedule === 'monthly' ? '' : 'hidden'}><span>Pay day</span><select name="payDayM">${monthDays.map(([v, l]) => `<option value="${v}" ${e.schedule === 'monthly' && +e.payDay === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          <label class="na-fld" data-pd="monthdays" ${e.schedule === 'monthdays' ? '' : 'hidden'}><span>Pay dates each month</span><input name="payDays" inputmode="numeric" value="${esc(C.payDaysOf(e).join(', '))}" placeholder="10, 20, 30"><i>Days of the month, e.g. 10, 20, 30. The monthly salary is split evenly over them; 30 or 31 means month-end in short months.</i></label>
+          <label class="na-fld" data-pd="monthdays" ${e.schedule === 'monthdays' ? '' : 'hidden'}><span>Pay dates each month</span><input name="payDays" inputmode="numeric" value="${esc(C.payDaysOf(e).join(', '))}" placeholder="10, 20, 30"><i>Days of the month, e.g. 10, 20, 30. 30 or 31 means month-end in short months.</i></label>
+          <div class="na-fld span2" data-pd="monthdays-amts" ${e.schedule === 'monthdays' ? '' : 'hidden'}><span>Amount paid on each date</span><div class="na-amts"></div><i>Type what they get on each date. Leave empty to split the monthly salary evenly.</i></div>
           <label class="na-fld" data-pd="week" ${e.schedule === 'weekly' || e.schedule === 'fortnightly' ? '' : 'hidden'}><span>Pay day</span><select name="payDayW">${days.map(([v, l]) => `<option value="${v}" ${(e.schedule === 'weekly' || e.schedule === 'fortnightly') && +e.payDay === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           <label class="na-fld span2" data-pd="fortnightly" ${e.schedule === 'fortnightly' ? '' : 'hidden'}><span>One recent or upcoming pay date</span><input type="date" name="anchor" value="${esc(e.anchor)}"><i>So the app knows which week the two-week cycle ends on.</i></label>
           <p class="na-summary span2" aria-live="polite"></p>
@@ -772,16 +781,36 @@
           name: f.name.trim(), role: f.role.trim(), phone: f.phone.trim(), idNo: f.idNo.trim(), startDate: f.startDate || '',
           schedule: f.schedule, payType: f.payType, rate: round2(num(f.rate)),
           payDay: f.schedule === 'monthly' ? num(f.payDayM) : num(f.payDayW), anchor: f.schedule === 'fortnightly' ? f.anchor || '' : '',
-          payDays: C.payDaysOf({ payDays: f.payDays }), opening: round2(parseFloat(String(f.opening || '0').replace(/[−–]/g, '-')) || 0),
+          payDays: C.payDaysOf({ payDays: f.payDays }), payAmounts: amountsFrom(f), opening: round2(parseFloat(String(f.opening || '0').replace(/[−–]/g, '-')) || 0),
           workDays: wd, otRate: round2(num(f.otRate)), lateDeduct: round2(num(f.lateDeduct)), notes: f.notes || '',
           active: !f.left, endDate: f.left ? rec.endDate || C.localToday() : '',
         });
+        if (rec.schedule === 'monthdays' && rec.payType !== 'daily') rec.rate = C.monthlyOf(rec);
         if (!id) data.employees.push(rec);
         save(); toast(id ? 'Saved' : `${rec.name} added`); render();
       }, id ? 'Save' : 'Add worker');
       const form = el.querySelector('.na-modal');
+      // one amount box per pay date; typed amounts are kept when the dates change
+      const typed = { ...(e.payAmounts || {}) };
+      let builtFor = '';
+      const buildAmounts = () => {
+        const days = C.payDaysOf({ payDays: form.payDays.value });
+        const key = days.join(',');
+        if (key === builtFor) return;
+        form.querySelectorAll('.na-amts input').forEach((i) => { typed[i.dataset.day] = i.value; });
+        builtFor = key;
+        form.querySelector('.na-amts').innerHTML = days.map((d) => `<label class="na-amt"><span>${d >= 31 ? 'Last day' : ordinal(d)}</span><input name="amt_${d}" data-day="${d}" type="number" step="any" min="0" inputmode="decimal" value="${esc(num(typed[d]) || '')}" placeholder="0.00"></label>`).join('');
+      };
       const sync = () => {
         const sch = form.schedule.value;
+        buildAmounts();
+        form.querySelector('[data-pd="monthdays-amts"]').hidden = sch !== 'monthdays' || form.payType.value === 'daily';
+        // when every date has an amount, the monthly salary is their total
+        const amts = amountsFrom(Object.fromEntries(new FormData(form)));
+        const days = C.payDaysOf({ payDays: form.payDays.value });
+        const allSet = sch === 'monthdays' && form.payType.value !== 'daily' && days.every((d) => amts[d]);
+        if (allSet) form.rate.value = round2(days.reduce((t, d) => t + amts[d], 0));
+        form.rate.readOnly = allSet;
         form.querySelector('[data-pd="monthly"]').hidden = sch !== 'monthly';
         form.querySelector('[data-pd="week"]').hidden = sch !== 'weekly' && sch !== 'fortnightly';
         form.querySelector('[data-pd="monthdays"]').hidden = sch !== 'monthdays';
@@ -795,7 +824,13 @@
         let text = '';
         if (amt > 0) {
           if (daily) text = `${who} earns ${money(amt)} for each day worked, paid ${when}.`;
-          else if (sch === 'monthdays') { const n = C.payDaysOf(probe).length; text = `${who} earns ${money(amt)} a month, paid ${when} — ${money(round2(amt / n))} each time.`; }
+          else if (sch === 'monthdays') {
+            const ds = C.payDaysOf(probe), am = amountsFrom(Object.fromEntries(new FormData(form)));
+            if (ds.every((x) => am[x])) {
+              const parts = ds.map((x) => `${money(am[x])} on the ${x >= 31 ? 'last day' : ordinal(x)}`);
+              text = `${who} is paid ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]} — ${money(amt)} a month.`;
+            } else text = `${who} earns ${money(amt)} a month, paid ${when} — ${money(round2(amt / ds.length))} each time.`;
+          }
           else text = `${who} earns ${money(amt)} ${sch === 'monthly' ? 'a month' : sch === 'weekly' ? 'a week' : 'every two weeks'}, paid ${when}.`;
         }
         form.querySelector('.na-summary').textContent = text;
