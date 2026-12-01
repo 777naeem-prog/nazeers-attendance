@@ -180,6 +180,14 @@
   /* next pay day on or after `iso` */
   const nextPayDay = (emp, iso) => periodFor(emp, iso).end;
 
+  /* one day's pay for a salaried worker: (monthly salary × 12 ÷ 52) ÷ 6.
+     Weekly wages are already per week (÷ 6); two-weekly wages are halved first. */
+  function salaryDayRate(emp) {
+    const r = num(emp.rate);
+    const weekly = emp.schedule === 'weekly' ? r : emp.schedule === 'fortnightly' ? r / 2 : (r * 12) / 52;
+    return weekly / 6;
+  }
+
   /* ---------- pay calculation ---------- */
   function calcPeriod(data, emp, period, todayISO) {
     const now = todayISO || localToday();
@@ -223,8 +231,9 @@
       earned = round2(days * dayRate);
       lines.push({ label: `${trim(days)} day(s) × ${trim(dayRate)}`, amount: earned });
     } else {
-      // fixed salary: the full amount, less unpaid days. A day is worth salary ÷ working days in the period.
-      dayRate = c.expected ? rate / c.expected : 0;
+      // fixed salary: the full amount, less unpaid days. The shop's formula for one day:
+      // (monthly salary × 12 ÷ 52) ÷ 6 — the weekly wage over a six-day week.
+      dayRate = salaryDayRate(emp);
       earned = rate;
       lines.push({ label: perMonth ? `Salary for the period (${(data.settings && data.settings.currency) || ''}${num(emp.rate).toLocaleString('en-US')} a month ÷ ${payDaysOf(emp).length})` : 'Salary for the period', amount: round2(rate) });
       const unpaid = c.A + 0.5 * c.H + c.beforeStart;
@@ -246,7 +255,7 @@
     const net = round2(gross - latePen - advTotal);
     const payment = data.payments.find((p) => p.empId === emp.id && p.start === start && p.end === end) || null;
     return {
-      start, end, counts: c, dayRate: round2(dayRate), gross, overtime, latePen, advances: adv, advTotal, net, lines,
+      start, end, counts: c, dayRate: round2(dayRate), dayRateExact: dayRate, gross, overtime, latePen, advances: adv, advTotal, net, lines,
       unrecordedDates, complete: end <= now && !c.unrecorded, payment,
       daysToPay: daysBetween(now, end),
     };
@@ -341,6 +350,6 @@
     blankData, blankEmployee, normalise, uid, num, round2,
     toISO, addDays, dow, daysBetween, daysInMonth, localToday, fmtDate, eachDay,
     getMark, setMark, isWorkDay, expected, autoPresent,
-    periodFor, periodAt, nextPayDay, calcPeriod, account, payDaysOf, daySummary, dayText, payText,
+    periodFor, periodAt, nextPayDay, calcPeriod, salaryDayRate, account, payDaysOf, daySummary, dayText, payText,
   };
 });

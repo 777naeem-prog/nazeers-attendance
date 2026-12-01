@@ -411,7 +411,7 @@
           ${next ? `<div class="na-stat"><span>Next pay day</span><b>${fmtDate(next.a.current.end).replace(/ \d{4}$/, '')}</b><i>${esc(next.e.name)} · ${money(next.a.nextPay)}</i></div>` : ''}
         </div>
         ${rows.map(({ e, a }) => payCard(e, a)).join('')}` : '<section class="na-card"><div class="na-empty"><b>No staff yet.</b><p>Add your workers under Staff.</p></div></section>'}
-        <p class="na-hint">Pay any amount on any day — on pay day, part of it, or in between. It all comes off what they have earned, and paying early simply lowers the next pay. Fixed salary: absent and half days come off at salary ÷ working days in the period. Daily rate: only days marked Present, Late, Sick or Leave are paid.</p>`;
+        <p class="na-hint">Pay any amount on any day — on pay day, part of it, or in between. It all comes off what they have earned, and paying early simply lowers the next pay. Fixed salary: an absent day comes off at (monthly salary × 12 ÷ 52) ÷ 6 — e.g. R192.31 a day on R5,000 a month; a half day is half of that. Daily rate: only days marked Present, Late, Sick or Leave are paid.</p>`;
     }
     function payCard(e, a) {
       const r = a.current;
@@ -609,14 +609,14 @@
       y += 20;
       const q = (n) => String(round2(n)).replace(/\.0+$/, '');
       // the day rate exactly as the pay was worked out (not rounded), so every line adds up to the total
-      const dr = daily ? num(e.rate) : c.expected ? (e.schedule === 'monthdays' ? num(e.rate) / C.payDaysOf(e).length : num(e.rate)) / c.expected : 0;
+      const dr = r.dayRateExact;
       const rows = [];
       if (daily) {
         const paidDays = c.P + c.L + c.S + c.V + 0.5 * c.H;
         rows.push(['Days paid (present, late, sick, leave; half days count ½)', q(paidDays), money(dr), round2(paidDays * dr)]);
       } else {
         rows.push([perPay && e.schedule === 'monthdays' ? `Basic salary (${payDayText(e).replace(/^on /, '')})` : 'Basic salary for the period', '', '', perPay]);
-        if (c.A) rows.push(['Less: absent', q(c.A), money(dr), -round2(c.A * dr)]);
+        if (c.A) rows.push(['Less: absent (salary × 12 ÷ 52 ÷ 6 per day)', q(c.A), money(dr), -round2(c.A * dr)]);
         if (c.H) rows.push(['Less: half days (½ day each)', q(c.H), money(dr / 2), -round2(0.5 * c.H * dr)]);
         if (c.beforeStart) rows.push(['Less: working days before start date', q(c.beforeStart), money(dr), -round2(c.beforeStart * dr)]);
       }

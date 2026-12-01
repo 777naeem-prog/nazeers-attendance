@@ -188,3 +188,27 @@ test('present by default: unmarked working days count as present; only exception
   d.settings.autoPresent = false;
   assert.equal(C.calcPeriod(d, e, C.periodFor(e, '2026-11-23'), '2026-11-26').counts.unrecorded, 3);
 });
+
+test("the shop's formula: one day = (salary × 12 ÷ 52) ÷ 6 — tested on R5 000", () => {
+  const e = emp({ schedule: 'monthly', payDay: 31, rate: 5000 });
+  // 5000 × 12 = 60 000 ÷ 52 = 1153.846… ÷ 6 = 192.307…
+  assert.equal(C.round2(C.salaryDayRate(e)), 192.31);
+  const d = C.blankData();
+  d.settings.since = '2026-11-01';
+  d.employees.push(e);
+  const p = C.periodFor(e, '2026-11-15'); // 1 – 30 Nov
+  let r = C.calcPeriod(d, e, p, '2026-11-30');
+  assert.equal(r.gross, 5000);                       // nobody absent: the full salary
+  C.setMark(d, '2026-11-10', 'e1', { s: 'A' });
+  r = C.calcPeriod(d, e, p, '2026-11-30');
+  assert.equal(r.gross, 4807.69);                    // one day absent
+  C.setMark(d, '2026-11-11', 'e1', { s: 'A' });
+  r = C.calcPeriod(d, e, p, '2026-11-30');
+  assert.equal(r.gross, 4615.38);                    // two days absent
+  C.setMark(d, '2026-11-12', 'e1', { s: 'H' });
+  r = C.calcPeriod(d, e, p, '2026-11-30');
+  assert.equal(r.gross, 4519.23);                    // plus a half day (R96.15)
+  // the same formula for the other pay schedules
+  assert.equal(C.round2(C.salaryDayRate(emp({ schedule: 'monthdays', payDays: [10, 20, 30], rate: 5000 }))), 192.31);
+  assert.equal(C.round2(C.salaryDayRate(emp({ schedule: 'weekly', rate: 1153.85 }))), 192.31);
+});

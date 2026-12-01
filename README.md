@@ -7,7 +7,7 @@ This app replaces keeping attendance in a WhatsApp chat. Each morning the owner 
 Open **https://777naeem-prog.github.io/nazeers-attendance/** — see *On the phones* below for setting up the family's phones.
 
 1. **Staff**: add each employee with their name, role, pay and how pay is worked out:
-   - **Fixed salary**: a set amount per pay period. Absent days and half days are deducted at *salary ÷ working days in the period*.
+   - **Fixed salary**: a set amount per pay period. An absent day is deducted at the shop's formula **(monthly salary × 12 ÷ 52) ÷ 6** — the weekly wage over a six-day week (R5,000 a month → R192.31 a day); a half day at half that. Weekly wages: wage ÷ 6; two-weekly: wage ÷ 2 ÷ 6.
    - **Daily rate**: paid for each day marked Present, Late, Sick or Leave. A half day pays half.
    - **Paid**: monthly (pick the pay day, e.g. the 25th or the last day), **on set dates each month** (e.g. `10, 20, 30` — the monthly salary is split evenly over them; 30/31 means month-end in short months), every two weeks (pick the weekday and one real pay date), or weekly (pick the weekday).
    - *Started on*: only for someone new; leave it empty for people who already worked there. *Already owed to them*: wages from before the app that are still unpaid (a minus amount if they owe the shop).
