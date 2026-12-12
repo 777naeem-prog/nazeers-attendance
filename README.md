@@ -7,8 +7,8 @@ This app replaces keeping attendance in a WhatsApp chat. Each morning the owner 
 Open **https://777naeem-prog.github.io/nazeers-attendance/** — see *On the phones* below for setting up the family's phones.
 
 1. **Staff**: add each employee with their name, role, pay and how pay is worked out:
-   - **Fixed salary**: a set amount per pay period. An absent day is deducted at the shop's formula **(monthly salary × 12 ÷ 52) ÷ 6** — the weekly wage over a six-day week (R5,000 a month → R192.31 a day); a half day at half that. Weekly wages: wage ÷ 6; two-weekly: wage ÷ 2 ÷ 6.
-   - **Daily rate**: paid for each day marked Present, Late, Sick or Leave. A half day pays half.
+   - **Permanent — fixed salary**: a set amount per pay period. An absent day is deducted at the shop's formula **(monthly salary × 12 ÷ 52) ÷ 6** — the weekly wage over a six-day week (R5,000 a month → R192.31 a day); a half day at half that. Weekly wages: wage ÷ 6; two-weekly: wage ÷ 2 ÷ 6.
+   - **Wage / part-time** (not fully employed; paid on a daily rate, usually weekly): paid only for the days they actually work — days marked Present or Late, a half day pays half. No salary formula, they are never counted present automatically (tap *Present* on the days they come in), and sick days, leave and days off are not paid.
    - **Paid**: monthly (pick the pay day, e.g. the 25th or the last day), **on set dates each month** (e.g. `10, 20, 30`; 30/31 means month-end in short months) — type the exact amount paid on each date (e.g. R3,000 / R3,000 / R4,000; the monthly salary becomes their total), or leave them empty to split the monthly salary evenly, every two weeks (pick the weekday and one real pay date), or weekly (pick the weekday).
    - *Started on*: only for someone new; leave it empty for people who already worked there. *Already owed to them*: wages from before the app that are still unpaid (a minus amount if they owe the shop).
    - Also: normal working days (Mon–Sat by default), overtime pay per hour, and an optional amount deducted for each late arrival.

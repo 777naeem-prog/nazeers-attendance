@@ -15,14 +15,17 @@
     L: { label: 'Late', short: 'L', pay: 1, worked: 1 },
     H: { label: 'Half day', short: 'H', pay: 0.5, worked: 0.5 },
     A: { label: 'Absent', short: 'A', pay: 0, worked: 0 },
-    S: { label: 'Sick (paid)', short: 'S', pay: 1, worked: 0 },
-    V: { label: 'Leave (paid)', short: 'V', pay: 1, worked: 0 },
+    S: { label: 'Sick', short: 'S', pay: 1, worked: 0 }, // paid for permanent staff only
+    V: { label: 'Leave', short: 'V', pay: 1, worked: 0 }, // paid for permanent staff only
     O: { label: 'Day off', short: 'O', pay: 0, worked: 0 },
   };
   const STATUS_ORDER = ['P', 'L', 'H', 'A', 'S', 'V', 'O'];
 
   const SCHEDULES = { monthly: 'Monthly', monthdays: 'Set dates each month', fortnightly: 'Every two weeks', weekly: 'Weekly' };
-  const PAY_TYPES = { salary: 'Fixed salary per pay period', daily: 'Daily rate (paid per day worked)' };
+  // two kinds of worker: permanent staff on a fixed salary (absent days use the shop's formula),
+  // and wage / part-time workers paid only for the days they actually work
+  const PAY_TYPES = { salary: 'Permanent — fixed salary', daily: 'Wage / part-time — paid per day worked' };
+  const isWage = (emp) => emp.payType === 'daily';
   const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -119,7 +122,8 @@
 
   /* Present automatically: a working day (up to today, from the "count wages from" date) that nobody marked */
   function autoPresent(data, emp, iso, todayISO) {
-    if (!data.settings.autoPresent) return false;
+    // only permanent staff: wage and part-time workers are marked on the days they actually work
+    if (!data.settings.autoPresent || isWage(emp)) return false;
     const now = todayISO || localToday();
     if (iso > now || (data.settings.since && iso < data.settings.since)) return false;
     const m = getMark(data, iso, emp.id);
@@ -231,7 +235,7 @@
         if (scheduled) {
           if (d > now) c.upcoming++;
           else if (!data.settings.since || d >= data.settings.since) {
-            if (data.settings.autoPresent) { c.P++; c.auto = (c.auto || 0) + 1; }
+            if (data.settings.autoPresent && !isWage(emp)) { c.P++; c.auto = (c.auto || 0) + 1; }
             else { c.unrecorded++; unrecordedDates.push(d); }
           }
         }
@@ -251,10 +255,11 @@
     let dayRate, earned;
     if (emp.payType === 'daily') {
       dayRate = rate;
-      // future scheduled days are left out until they have happened; unrecorded days are not paid
-      const days = c.P + c.L + c.S + c.V + 0.5 * c.H;
+      // wage / part-time: only days actually worked are paid (present or late; a half day pays half).
+      // Sick, leave, absent, days off and days nobody marked are not paid. No salary formula.
+      const days = c.P + c.L + 0.5 * c.H;
       earned = round2(days * dayRate);
-      lines.push({ label: `${trim(days)} day(s) × ${trim(dayRate)}`, amount: earned });
+      lines.push({ label: `${trim(days)} day(s) worked × ${trim(dayRate)}`, amount: earned });
     } else {
       // fixed salary: the full amount, less unpaid days. The shop's formula for one day:
       // (monthly salary × 12 ÷ 52) ÷ 6 — the weekly wage over a six-day week.
@@ -372,7 +377,7 @@
   }
 
   return {
-    VERSION, STATUS, STATUS_ORDER, SCHEDULES, PAY_TYPES, DAY_NAMES, MONTHS,
+    VERSION, STATUS, STATUS_ORDER, SCHEDULES, PAY_TYPES, isWage, DAY_NAMES, MONTHS,
     blankData, blankEmployee, normalise, uid, num, round2,
     toISO, addDays, dow, daysBetween, daysInMonth, localToday, fmtDate, eachDay,
     getMark, setMark, isWorkDay, expected, autoPresent,

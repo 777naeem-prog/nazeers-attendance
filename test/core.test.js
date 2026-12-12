@@ -66,8 +66,8 @@ test('daily rate pays only recorded paid days; extra days on a day off are paid'
   C.setMark(d, '2026-11-24', 'e1', { s: 'S' });
   C.setMark(d, '2026-11-25', 'e1', { s: 'H' });
   const r = C.calcPeriod(d, e, p, '2026-11-26');
-  // P + S + ½H = 2.5 × 300 = 750, + 1 extra day 300
-  assert.equal(r.gross, 1050);
+  // wage worker: P + ½H = 1.5 × 300 = 450 (sick is not paid), + 1 extra day 300
+  assert.equal(r.gross, 750);
   assert.equal(r.counts.unrecorded, 1); // Thu 26
   assert.equal(r.counts.upcoming, 1);   // Fri 27
   assert.equal(r.complete, false);
@@ -167,26 +167,42 @@ test('running account starts from an opening balance', () => {
   assert.equal(a.nextPay, 2450);
 });
 
-test('present by default: unmarked working days count as present; only exceptions are tapped', () => {
+test('present by default (permanent staff): unmarked working days count as present; only exceptions are tapped', () => {
   const d = C.blankData();
   d.settings.since = '2026-11-01';
   assert.equal(d.settings.autoPresent, true);
-  const e = emp({ payType: 'daily', schedule: 'weekly', payDay: 5, rate: 300, workDays: [1, 2, 3, 4, 5] });
+  // fixed weekly salary R1 800, Mon–Fri: one day = 1800 ÷ 6 = 300
+  const e = emp({ schedule: 'weekly', payDay: 5, rate: 1800, workDays: [1, 2, 3, 4, 5] });
   d.employees.push(e);
   C.setMark(d, '2026-11-24', 'e1', { s: 'A' }); // the one exception
   const r = C.calcPeriod(d, e, C.periodFor(e, '2026-11-23'), '2026-11-26'); // Sat 21 – Fri 27
-  // Mon 23, Wed 25, Thu 26 automatic; Tue 24 absent; Fri 27 still to come
   assert.equal(r.counts.P, 3);
   assert.equal(r.counts.auto, 3);
   assert.equal(r.counts.unrecorded, 0);
-  assert.equal(r.gross, 900);
+  assert.equal(r.gross, 1500);
   const day = C.daySummary(d, '2026-11-23');
   assert.equal(day.missing, 0);
   assert.equal(day.counts.P, 1);
-  // a day after today is not filled in yet, and switching it off brings back "not marked"
   assert.equal(C.autoPresent(d, e, '2026-12-01', '2026-11-26'), false);
   d.settings.autoPresent = false;
   assert.equal(C.calcPeriod(d, e, C.periodFor(e, '2026-11-23'), '2026-11-26').counts.unrecorded, 3);
+});
+
+test('wage / part-time workers: no automatic present, no formula, only days worked are paid', () => {
+  const d = C.blankData();
+  d.settings.since = '2026-11-01';
+  const w = emp({ id: 'w1', payType: 'daily', schedule: 'weekly', payDay: 5, rate: 350, workDays: [1, 2, 3, 4, 5, 6] });
+  d.employees.push(w);
+  assert.equal(C.isWage(w), true);
+  assert.equal(C.autoPresent(d, w, '2026-11-23', '2026-11-26'), false);
+  C.setMark(d, '2026-11-23', 'w1', { s: 'P' });
+  C.setMark(d, '2026-11-24', 'w1', { s: 'L' });
+  C.setMark(d, '2026-11-25', 'w1', { s: 'H' });
+  C.setMark(d, '2026-11-26', 'w1', { s: 'S' });  // sick: not paid for a wage worker
+  const r = C.calcPeriod(d, w, C.periodFor(w, '2026-11-23'), '2026-11-27'); // Sat 21 – Fri 27; Sat 21 and Fri 27 not marked
+  assert.equal(r.gross, 875);                     // (1 + 1 + ½) × 350
+  assert.equal(r.counts.auto || 0, 0);
+  assert.equal(C.daySummary(d, '2026-11-27').missing, 1); // still to be marked, never counted by itself
 });
 
 test("the shop's formula: one day = (salary × 12 ÷ 52) ÷ 6 — tested on R5 000", () => {

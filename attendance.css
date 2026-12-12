@@ -326,6 +326,11 @@ p.na-center { display: block; }
 .na-amt input { border: 1px solid rgba(15, 23, 42, .12); border-radius: 12px; padding: 10px 11px; background: rgba(255, 255, 255, .85); font-size: 16px; width: 100%; }
 .na-fld input[readonly] { background: rgba(241, 245, 249, .9); color: var(--na-muted); }
 
+.na-wage, .na-perm { display: inline-block; vertical-align: middle; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; padding: 2px 8px; border-radius: 99px; margin-left: 4px; }
+.na-wagetag { color: #b45309; font-weight: 600; }
+.na-wage { background: rgba(217, 119, 6, .14); color: #b45309; }
+.na-perm { background: rgba(64, 88, 255, .1); color: var(--na-accent); }
+
 /* forms & modal */
 .na-form { display: grid; gap: 12px; }
 .na-form.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

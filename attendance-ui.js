@@ -314,7 +314,7 @@
             const extra = [num(m.ot) ? `+${num(m.ot)} h overtime` : '', m.note].filter(Boolean).map(esc).join(' · ');
             const moreOn = m.s && !MAIN_MARKS.includes(m.s);
             return `<div class="na-card na-row ${!exp && !m.s ? 'na-off' : ''}">
-              <div class="na-who"><b>${esc(e.name)}</b><i>${esc(e.role || '')}${auto ? `${e.role ? ' · ' : ''}<span class="na-autotag">present automatically</span>` : ''}${exp ? '' : `${e.role ? ' · ' : ''}${closed ? 'shop closed' : e.startDate > d ? 'not started yet' : 'day off'}`}${extra ? `${e.role || !exp ? ' · ' : ''}<em>${extra}</em>` : ''}</i></div>
+              <div class="na-who"><b>${esc(e.name)}${C.isWage(e) ? ' <span class="na-wage">Wage</span>' : ''}</b><i>${esc(e.role || '')}${auto ? `${e.role ? ' · ' : ''}<span class="na-autotag">present automatically</span>` : ''}${C.isWage(e) && exp && !m.s && d <= C.localToday() ? `${e.role ? ' · ' : ''}<span class="na-wagetag">tap Present if they came in</span>` : ''}${exp ? '' : `${e.role ? ' · ' : ''}${closed ? 'shop closed' : e.startDate > d ? 'not started yet' : 'day off'}`}${extra ? `${e.role || !exp ? ' · ' : ''}<em>${extra}</em>` : ''}</i></div>
               <div class="na-seg" role="group" aria-label="Attendance for ${esc(e.name)}">
                 ${MAIN_MARKS.map((k) => `<button type="button" class="s-${k} ${m.s === k ? 'on' : ''} ${m.s === k && m.auto ? 'auto' : ''}" data-a="mark" data-e="${e.id}" data-s="${k}" aria-pressed="${m.s === k}" title="${STATUS[k].label}">${k === 'H' ? 'Half' : SHORT[k]}</button>`).join('')}
                 <button type="button" class="na-more ${moreOn ? `on s-${m.s}` : ''}" data-a="mark-sheet" data-e="${e.id}" aria-label="More for ${esc(e.name)}">${moreOn ? SHORT[m.s] : 'More'}</button>
@@ -329,6 +329,7 @@
       modal(`${e.name} — ${fmtDate(ui.day, true)}`, `
         <div class="na-moregrid">${['S', 'V', 'O'].map((k) => `<button type="button" class="na-morebtn s-${k} ${m.s === k ? 'on' : ''}" data-a="mark-more" data-e="${empId}" data-s="${k}">${STATUS[k].label}</button>`).join('')}
           <button type="button" class="na-morebtn" data-a="mark-more" data-e="${empId}" data-s="">Clear</button></div>
+        <p class="na-hint">${C.isWage(e) ? 'Wage worker: sick days, leave and days off are not paid.' : 'Permanent: sick days and leave are paid; a day off is not deducted.'}</p>
         <div class="na-form g2" style="margin-top:14px">
           ${field('Overtime (hours)', 'ot', num(m.ot) || '', { type: 'number', ph: '0' })}
           ${field('Note', 'note', m.note || '', { ph: 'e.g. taxi late, doctor' })}
@@ -413,7 +414,7 @@
           ${next ? `<div class="na-stat"><span>Next pay day</span><b>${fmtDate(next.a.current.end).replace(/ \d{4}$/, '')}</b><i>${esc(next.e.name)} · ${money(next.a.nextPay)}</i></div>` : ''}
         </div>
         ${rows.map(({ e, a }) => payCard(e, a)).join('')}` : '<section class="na-card"><div class="na-empty"><b>No staff yet.</b><p>Add your workers under Staff.</p></div></section>'}
-        <p class="na-hint">Pay any amount on any day — on pay day, part of it, or in between. It all comes off what they have earned, and paying early simply lowers the next pay. Fixed salary: an absent day comes off at (monthly salary × 12 ÷ 52) ÷ 6 — e.g. R192.31 a day on R5,000 a month; a half day is half of that. Daily rate: only days marked Present, Late, Sick or Leave are paid.</p>`;
+        <p class="na-hint">Pay any amount on any day — on pay day, part of it, or in between. It all comes off what they have earned, and paying early simply lowers the next pay. Permanent staff: an absent day comes off at (monthly salary × 12 ÷ 52) ÷ 6 — e.g. R192.31 a day on R5,000 a month; a half day is half of that. Wage / part-time workers: only the days they worked are paid (Present or Late; a half day pays half) — no formula, and sick days or leave are not paid.</p>`;
     }
     function payCard(e, a) {
       const r = a.current;
@@ -558,7 +559,7 @@
         : e.schedule === 'monthdays' ? `${money(C.monthlyOf(e))}/month · ${money(perPay)} this pay`
         : e.schedule === 'monthly' ? `${money(num(e.rate))} a month` : e.schedule === 'weekly' ? `${money(num(e.rate))} a week` : `${money(num(e.rate))} every two weeks`;
       const emp = [['Name', e.name], ['Job', e.role || '—'], ['ID number', e.idNo || '—'],
-        ['Pay basis', daily ? 'Daily rate' : 'Fixed salary'], ['Rate', rateText], ['Day rate', r.dayRate ? money(r.dayRate) : '—'],
+        ['Worker', daily ? 'Wage / part-time' : 'Permanent'], ['Rate', rateText], ['Day rate', r.dayRate ? money(r.dayRate) : '—'],
         ['Phone', e.phone || '—'], ['Started', e.startDate ? fmtDate(e.startDate) : '—'], ['Working days', (e.workDays || []).slice().sort().map((d) => C.DAY_NAMES[d].slice(0, 3)).join(' ') || '—']];
       const ew = CW / 3;
       emp.forEach(([t, v], i) => {
@@ -597,7 +598,7 @@
         P.text(L + i * tw, y + 14, String(v), { size: 11, bold: true, color: t === 'Absent' && c.A ? RED : INK });
       });
       y += 24;
-      P.text(L, y, 'P present (light green: automatic) · L late · H half day · A absent · S sick (paid) · V leave (paid) · O day off · C shop closed · – not a working day · ? not marked', { size: 6.8, color: FAINT });
+      P.text(L, y, 'P present (light green: automatic) · L late · H half day · A absent · S sick · V leave · O day off · C shop closed · – not a working day · ? not marked', { size: 6.8, color: FAINT });
       y += 20;
 
       // ---- earnings and deductions ----
@@ -614,8 +615,8 @@
       const dr = r.dayRateExact;
       const rows = [];
       if (daily) {
-        const paidDays = c.P + c.L + c.S + c.V + 0.5 * c.H;
-        rows.push(['Days paid (present, late, sick, leave; half days count ½)', q(paidDays), money(dr), round2(paidDays * dr)]);
+        const paidDays = c.P + c.L + 0.5 * c.H;
+        rows.push(['Days worked (half days count ½)', q(paidDays), money(dr), round2(paidDays * dr)]);
       } else {
         rows.push([perPay && e.schedule === 'monthdays' ? `Basic salary (${payDayText(e).replace(/^on /, '')})` : 'Basic salary for the period', '', '', perPay]);
         if (c.A) rows.push(['Less: absent (salary × 12 ÷ 52 ÷ 6 per day)', q(c.A), money(dr), -round2(c.A * dr)]);
@@ -719,7 +720,7 @@
       main.innerHTML = `
         <div class="na-head"><h1 class="na-h1">Staff</h1><button type="button" class="na-btn primary" data-a="emp">+ Add a worker</button></div>
         ${list.length ? `<section class="na-list">${list.map((e) => `<div class="na-card na-staff ${e.active === false ? 'na-off' : ''}" data-a="emp" data-id="${e.id}" role="button" tabindex="0">
-            <div class="na-staff-main"><b>${esc(e.name)}</b><i>${esc(e.role || '')}${e.active === false ? `${e.role ? ' · ' : ''}no longer working here` : ''}</i>
+            <div class="na-staff-main"><b>${esc(e.name)} <span class="${C.isWage(e) ? 'na-wage' : 'na-perm'}">${C.isWage(e) ? 'Wage' : 'Permanent'}</span></b><i>${esc(e.role || '')}${e.active === false ? `${e.role ? ' · ' : ''}no longer working here` : ''}</i>
               <span>${scheduleText(e)}</span>
               ${e.active === false ? '' : `<em>Next pay day: ${fmtDate(C.nextPayDay(e, now), true)}</em>`}</div>
             <div class="na-staff-side">${e.phone ? `<a class="na-btn sm" href="tel:${esc(e.phone.replace(/[^0-9+]/g, ''))}" aria-label="Call ${esc(e.name)}">Call</a>` : ''}
@@ -750,7 +751,7 @@
           ${field('Full name', 'name', e.name, { req: true })}
           ${field('Job', 'role', e.role, { ph: 'e.g. Counter sales, Driver' })}
           <h4 class="na-formhead span2">Pay</h4>
-          ${field('How is the pay worked out?', 'payType', e.payType, { options: [['salary', 'Fixed salary (the same every time)'], ['daily', 'Paid per day worked']], cls: 'span2' })}
+          ${field('What kind of worker?', 'payType', e.payType, { options: [['salary', 'Permanent — fixed salary'], ['daily', 'Wage / part-time — paid per day worked']], cls: 'span2' })}
           ${field('When are they paid?', 'schedule', e.schedule, { options: [['monthly', 'Once a month'], ['monthdays', 'On set dates (e.g. 10th, 20th, 30th)'], ['fortnightly', 'Every two weeks'], ['weekly', 'Every week']], cls: 'span2' })}
           ${field(e.payType === 'daily' ? 'Amount for one day' : 'Salary per month', 'rate', num(e.rate) || '', { type: 'number', req: true, ph: '0.00' })}
           <label class="na-fld" data-pd="monthly" ${e.schedule === 'monthly' ? '' : 'hidden'}><span>Pay day</span><select name="payDayM">${monthDays.map(([v, l]) => `<option value="${v}" ${e.schedule === 'monthly' && +e.payDay === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -816,14 +817,14 @@
         form.querySelector('[data-pd="monthdays"]').hidden = sch !== 'monthdays';
         form.querySelector('[data-pd="fortnightly"]').hidden = sch !== 'fortnightly';
         const daily = form.payType.value === 'daily';
-        form.rate.closest('.na-fld').firstElementChild.textContent = daily ? 'Amount for one day' : sch === 'monthly' || sch === 'monthdays' ? 'Salary per month' : sch === 'weekly' ? 'Wage per week' : 'Pay every two weeks';
+        form.rate.closest('.na-fld').firstElementChild.textContent = daily ? 'Rate per day' : sch === 'monthly' || sch === 'monthdays' ? 'Salary per month' : sch === 'weekly' ? 'Wage per week' : 'Pay every two weeks';
         // the whole arrangement in one plain sentence
         const amt = num(form.rate.value), who = form.name.value.trim().split(' ')[0] || 'They';
         const probe = { schedule: sch, payDay: sch === 'monthly' ? num(form.payDayM.value) : num(form.payDayW.value), payDays: form.payDays.value };
         const when = payDayText(probe);
         let text = '';
         if (amt > 0) {
-          if (daily) text = `${who} earns ${money(amt)} for each day worked, paid ${when}.`;
+          if (daily) text = `${who} is a wage worker: ${money(amt)} for each day worked, paid ${when}. Mark the days they work — they are not counted present automatically, and sick days or leave are not paid.`;
           else if (sch === 'monthdays') {
             const ds = C.payDaysOf(probe), am = amountsFrom(Object.fromEntries(new FormData(form)));
             if (ds.every((x) => am[x])) {
@@ -847,7 +848,7 @@
         <section class="na-card na-pad"><h3 class="na-h3">How to use the app</h3>
           <ol class="na-steps">
             <li><b>Staff</b> — add each worker once: name, pay, and when they are paid.</li>
-            <li><b>Today</b> — everyone counts as present by themselves. Only tap the exceptions: <i>Absent</i>, <i>Late</i>, <i>Half</i>, or <i>More</i> for sick, leave, day off and overtime.</li>
+            <li><b>Today</b> — permanent staff count as present by themselves; tap <i>Present</i> for wage workers on the days they come in. For permanent staff only tap the exceptions: <i>Absent</i>, <i>Late</i>, <i>Half</i>, or <i>More</i> for sick, leave, day off and overtime.</li>
             <li><b>Pay</b> — shows what each worker has earned, what you paid and what is still to pay. Tap <i>Pay</i> whenever you hand over money — any amount, any day.</li>
             <li><b>Send pay slip</b> — makes a PDF pay slip and sends it on WhatsApp.</li>
             <li><b>Month</b> — the whole month at a glance; tap a square to fix a mistake.</li>
@@ -863,7 +864,7 @@
           </form></section>
         <section class="na-card na-pad"><h3 class="na-h3">Attendance</h3>
           <button type="button" class="na-switch ${s.autoPresent ? 'on' : ''}" data-a="auto-toggle" role="switch" aria-checked="${!!s.autoPresent}">
-            <span><b>Count workers as present automatically</b><i>${s.autoPresent ? 'On — every working day counts as Present. Only tap who was absent, late, on a half day, sick or off.' : 'Off — every worker must be marked each day.'}</i></span><em aria-hidden="true"></em></button>
+            <span><b>Count permanent staff as present automatically</b><i>${s.autoPresent ? 'On — every working day counts as Present for permanent staff; only tap who was absent, late, on a half day, sick or off. Wage workers are always marked on the days they work.' : 'Off — every worker must be marked each day.'}</i></span><em aria-hidden="true"></em></button>
         </section>
         <section class="na-card na-pad"><h3 class="na-h3">Shop closed days</h3>
           ${Object.keys(data.closed).length ? `<table class="na-lines">${Object.keys(data.closed).sort().reverse().slice(0, 12).map((d) => `<tr><td>${fmtDate(d, true)}</td><td>${esc(data.closed[d])}</td><td><button type="button" class="na-x sm" data-a="del-closed" data-d="${d}" aria-label="Remove">×</button></td></tr>`).join('')}</table>` : '<p class="na-hint">None yet. Use “Shop closed” on the daily register for public holidays and days the shop does not open.</p>'}
