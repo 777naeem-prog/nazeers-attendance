@@ -20,7 +20,16 @@ Open **https://777naeem-prog.github.io/nazeers-attendance/** — see *On the pho
    - Each person's card: Earned · Paid · To pay now, the next pay day and what will be due then (paying ahead lowers it), this period's attendance and how the amount was worked out, and every payment (tap × to remove a mistake).
    - *Pay*: any amount, any date, cash or bank, with an optional note — part of the wages, the full amount, or money in between pay days. Shortcuts fill in "still owed" or "up to the next pay day".
    - *Pay slip PDF*: makes a one-page PDF pay slip on the phone for the last pay period — slip number, pay period and pay date, employee details and rates, a coloured day-by-day attendance strip, an earnings-and-deductions table (days × rate), the payments, an account statement (brought forward + earned − paid = balance), year-to-date totals and a PAID stamp when nothing is owed — and opens the share menu, so it can go straight to the worker on WhatsApp (or be saved to Files / sent by e-mail). Where sharing is not available the PDF is downloaded. *Print* prints the same slip.
-5. **Settings**: a short *How to use the app* guide, family phones, business name, currency, *Count wages from* (the day you started using the app), shop closed days and **backups**.
+5. **Invoices** — outstanding invoices on both sides: **Customers owe us** (money to collect) and **We owe suppliers** (bills to pay).
+   - Each invoice: invoice number, company, invoice date, payment terms (cash on delivery, 7/14/30/60 days, end of month, 30 days after month end, or a chosen date) and the due date worked out from them, total incl. VAT (the VAT inside it is shown), what it was for, and optionally the contact person, phone, email, their VAT number, an order/reference number and notes. Using the same invoice number twice for one company is flagged.
+   - Status at a glance: not due yet, due in a few days, due today, *N days overdue*, part paid, paid, disputed, written off.
+   - Totals: outstanding, overdue, due within 7 days and received/paid this month, plus an **ageing** breakdown (not yet due · 1–30 · 31–60 · 61–90 · over 90 days overdue), the standard way of seeing how old unpaid money is.
+   - Record part payments or *Paid in full*; mark an invoice as disputed or write it off (it stays on record).
+   - **Send reminder** opens WhatsApp to the customer's number with a polite message showing the invoice, the balance and the shop's banking details.
+   - **By company**: each company's open invoices and total, with **Send statement (PDF)** — a statement of account with every open invoice, the ageing and the payment details.
+   - **Download list for Excel** gives the bookkeeper a CSV of all invoices.
+   - Today shows how much customers owe that is overdue, and supplier invoices that are overdue or due within a week.
+6. **Settings**: a short *How to use the app* guide, family phones, business name, currency, *Count wages from* (the day you started using the app), shop closed days and **backups**.
 
 ### Statuses
 
@@ -84,6 +93,7 @@ The module is built so it can be dropped into another of Nazeer's Motor Spares' 
 |---|---|
 | `attendance-core.js` | The engine: pay periods, pay calculation, WhatsApp text. No screen code. Works in the browser (`NMSAttendanceCore`) and in Node (`require`). |
 | `attendance-ui.js` | The screens. `NMSAttendance.mount(element, options)` draws everything inside one element. |
+| `attendance-invoices.js` | The outstanding-invoice engine: due dates from terms, status, ageing, statements, reminders, CSV. No screen code. |
 | `attendance-pdf.js` | Makes the PDF pay slips on the phone (no internet or extra app needed). |
 | `attendance-sync.js` | Optional cloud sync. `NMSSync.create({ url, key })` gives a `storage` and `cloud` to pass to `mount`. |
 | `attendance.css` | Styles. Every rule is scoped to `.nms-att`, so it does not change the host's look. |

@@ -58,6 +58,7 @@
       for (const date in d.closed || {}) m['closed:' + date] = { reason: d.closed[date] };
       for (const a of d.advances || []) m['advance:' + a.id] = a;
       for (const p of d.payments || []) m['payment:' + p.id] = p;
+      for (const x of d.invoices || []) m['invoice:' + x.id] = x;
       return m;
     }
     function applyRecord(d, kind, id, val) {
@@ -69,6 +70,7 @@
       else if (kind === 'employee') upsertList(d.employees);
       else if (kind === 'advance') upsertList(d.advances);
       else if (kind === 'payment') upsertList(d.payments);
+      else if (kind === 'invoice') upsertList(d.invoices || (d.invoices = []));
       else if (kind === 'closed') { if (val == null) delete d.closed[id]; else d.closed[id] = val.reason || 'Closed'; }
       else if (kind === 'mark') {
         const cut = id.indexOf('|'), date = id.slice(0, cut), emp = id.slice(cut + 1);

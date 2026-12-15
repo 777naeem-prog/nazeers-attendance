@@ -63,6 +63,7 @@
       closed: {},   // { '2026-12-25': 'Christmas Day' } — the shop is closed, nobody is expected
       advances: [], // { id, empId, date, amount, note } — taken off the pay for the period the date falls in
       payments: [], // { id, empId, start, end, paidOn, method, net, slip } — a pay period marked as paid
+      invoices: [], // outstanding invoices — see attendance-invoices.js
     };
   }
 
@@ -94,6 +95,7 @@
       closed: d.closed && typeof d.closed === 'object' ? d.closed : {},
       advances: Array.isArray(d.advances) ? d.advances : [],
       payments: Array.isArray(d.payments) ? d.payments : [],
+      invoices: Array.isArray(d.invoices) ? d.invoices : [],
     };
     if (!out.settings.since) out.settings.since = localToday();
     out.version = VERSION;
